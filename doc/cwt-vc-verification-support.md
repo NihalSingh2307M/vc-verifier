@@ -197,7 +197,7 @@ sequenceDiagram
 
 ## Known limitations
 
-- **No issuer trust check.** "Same host as `iss`" is not a trust check. A successful result only means that the host named in `iss` signed the QR. Callers MUST check `iss` against their own list of trusted issuers (`TODO(R15)`, trust anchors).
+- **No issuer trust check.** "Same host as `iss`" is not a trust check. A successful result only means that the host named in `iss` signed the QR. Callers MUST check `iss` against their own list of trusted issuers ([TODO(R15)](https://github.com/inji/vc-verifier/pull/314#pullrequestreview-6255454834))
 - **Outbound requests are chosen by the QR.** The verifier fetches the `x5u` URL and the JWKS URL built from `iss`. On a server this can reach internal hosts, and network errors are returned in `VerificationResult.message`. Server deployments should restrict outbound traffic.
 - Embedded certificates (`x5chain`, `x5bag`) are not supported, see [Rejected key headers](#rejected-key-headers).
 
