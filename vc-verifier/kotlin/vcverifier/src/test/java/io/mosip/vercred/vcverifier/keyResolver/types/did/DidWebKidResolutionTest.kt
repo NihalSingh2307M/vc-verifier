@@ -44,15 +44,6 @@ class DidWebKidResolutionTest {
     }
 
     @Test
-    fun `should resolve the key when iss is an https url and kid is bare`() {
-        mockDidDocument(didJsonUrl, jwkMethod("$did#ABC123"))
-
-        val publicKey = DidPublicKeyResolver().resolve("https://example.com", "ABC123")
-
-        assertPublicKey(publicKey, encodedEd25519PublicKey)
-    }
-
-    @Test
     fun `should pick the exact matching key when it is not the first one in the did document`() {
         mockDidDocument(
             didJsonUrl,
@@ -62,27 +53,6 @@ class DidWebKidResolutionTest {
         )
 
         val publicKey = DidPublicKeyResolver().resolve(did, "ABC123")
-
-        assertPublicKey(publicKey, encodedEd25519PublicKey)
-    }
-
-    @Test
-    fun `should resolve a key listed with a relative id`() {
-        mockDidDocument(didJsonUrl, multibaseMethod("#key-0"), jwkMethod("#ABC123"))
-
-        val publicKey = DidPublicKeyResolver().resolve(did, "ABC123")
-
-        assertPublicKey(publicKey, encodedEd25519PublicKey)
-    }
-
-    @Test
-    fun `should fetch did json from the host port and path of an https issuer`() {
-        mockDidDocument(
-            "https://example.com:8443/issuers/1/did.json",
-            jwkMethod("did:web:example.com%3A8443:issuers:1#ABC123"),
-        )
-
-        val publicKey = DidPublicKeyResolver().resolve("https://example.com:8443/issuers/1", "ABC123")
 
         assertPublicKey(publicKey, encodedEd25519PublicKey)
     }

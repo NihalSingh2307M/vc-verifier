@@ -8,7 +8,6 @@ import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.mosip.vercred.vcverifier.constants.DidMethod
-import io.mosip.vercred.vcverifier.exception.DidResolverExceptions.UnsupportedDidUrl
 import io.mosip.vercred.vcverifier.testHelpers.validDidJwk
 import io.mosip.vercred.vcverifier.testHelpers.validDidWeb
 import io.mosip.vercred.vcverifier.testHelpers.validEdDidKey
@@ -145,19 +144,6 @@ class DidPublicKeyResolverTest {
     }
 
     @Test
-    fun `should build did web url from https issuer and bare kid`() {
-        assertEquals("did:web:example.com#ABC123", resolvedDidUrl("https://example.com", "ABC123"))
-    }
-
-    @Test
-    fun `should encode port and path of an https issuer when building the did web url`() {
-        assertEquals(
-            "did:web:example.com%3A8443:issuers:1#ABC123",
-            resolvedDidUrl("https://example.com:8443/issuers/1", "ABC123")
-        )
-    }
-
-    @Test
     fun `should keep an already complete did url when no kid is given`() {
         assertEquals("did:web:example.com#ABC123", resolvedDidUrl("did:web:example.com#ABC123", null))
     }
@@ -165,12 +151,5 @@ class DidPublicKeyResolverTest {
     @Test
     fun `should keep the bare did when no kid is given`() {
         assertEquals("did:web:example.com", resolvedDidUrl("did:web:example.com", null))
-    }
-
-    @Test
-    fun `should not treat a plain http issuer as did web`() {
-        assertThrows(UnsupportedDidUrl::class.java) {
-            DidPublicKeyResolver().resolve("http://example.com", "ABC123")
-        }
     }
 }

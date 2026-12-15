@@ -38,7 +38,7 @@ class DidWebPublicKeyResolver : DidPublicKeyResolver() {
 
             val verificationMethodId = keyId ?: parsedDID.didUrl
             val verificationMethod = verificationMethods.find {
-                isSameMethod(it[ID], verificationMethodId, parsedDID)
+                it[ID] == verificationMethodId
             }
                 ?: throw PublicKeyResolutionFailedException("Public key extraction failed for kid: $verificationMethodId")
 
@@ -79,12 +79,6 @@ class DidWebPublicKeyResolver : DidPublicKeyResolver() {
         }
     }
 
-    // DID documents may list keys with a relative id such as "#key-0", which resolves against the document's DID.
-    private fun isSameMethod(documentId: Any?, targetId: String, parsedDID: ParsedDID): Boolean {
-        if (documentId == targetId) return true
-        return targetId.startsWith("${parsedDID.did}#") && documentId == "#${targetId.substringAfter('#')}"
-    }
-
     private fun resolveDidDocument(parsedDID: ParsedDID): Map<String, Any> {
         try {
             val url = constructDIDUrl(parsedDID)
@@ -97,7 +91,7 @@ class DidWebPublicKeyResolver : DidPublicKeyResolver() {
     }
 
     private fun constructDIDUrl(parsedDid: ParsedDID): String {
-        val idComponents = parsedDid.id.split(":").map { decodePortColon(it) }
+        val idComponents = parsedDid.id.split(":").map { it }
         val baseDomain = idComponents.first()
         val path = idComponents.drop(1).joinToString("/")
         val urlPath = if (path.isEmpty()) {
@@ -108,9 +102,6 @@ class DidWebPublicKeyResolver : DidPublicKeyResolver() {
 
         return "https://$baseDomain/$urlPath"
     }
-
-    // did:web percent-encodes only the port colon.
-    private fun decodePortColon(component: String): String = component.replace("%3A", ":", ignoreCase = true)
 
     /**
      * Extracts the first available value for a given list of keys.
