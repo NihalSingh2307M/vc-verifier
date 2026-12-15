@@ -3,6 +3,8 @@ package io.mosip.vercred.vcverifier.keyResolver.types.did
 import io.mosip.vercred.vcverifier.constants.DidMethod
 import io.mosip.vercred.vcverifier.exception.DidResolverExceptions.UnsupportedDidUrl
 import io.mosip.vercred.vcverifier.keyResolver.PublicKeyResolver
+import java.net.URI
+import java.net.URISyntaxException
 import java.security.PublicKey
 
 open class DidPublicKeyResolver : PublicKeyResolver {
@@ -17,6 +19,7 @@ open class DidPublicKeyResolver : PublicKeyResolver {
         private const val PATH = "(/[^#?]*)?"
         private const val QUERY = "([?][^#]*)?"
         private const val FRAGMENT = "(#.*)?"
+        private const val HTTPS_PREFIX = "https://"
         private val DID_MATCHER = "^did:$METHOD:$METHOD_ID$PARAMS$PATH$QUERY$FRAGMENT$".toRegex()
     }
 
@@ -28,10 +31,29 @@ open class DidPublicKeyResolver : PublicKeyResolver {
     }
 
     final override fun resolve(uri: String, keyId: String?): PublicKey {
-        val parsedDID: ParsedDID = parseDidUrl(stripDidJwkPadding(uri))
+        val parsedDID: ParsedDID = parseDidUrl(completeDidUrl(stripDidJwkPadding(uri), keyId))
         val didPublicKeyResolver: DidPublicKeyResolver = resolver(parsedDID)
 
-        return didPublicKeyResolver.extractPublicKey(parsedDID, keyId)
+        // keyId is already folded into parsedDID.didUrl, so downstream resolvers match on that alone.
+        return didPublicKeyResolver.extractPublicKey(parsedDID, null)
+    }
+
+    // A CWT carries the issuer in iss and only the bare key fragment in kid. For did:web the key is
+    // addressed by "<did>#<kid>", so the DID URL is rebuilt here. An https iss maps to its did:web.
+    private fun completeDidUrl(uri: String, keyId: String?): String {
+        val didUrl = if (uri.startsWith(HTTPS_PREFIX, ignoreCase = true)) issuerToDidWeb(uri) else uri
+        if (keyId.isNullOrBlank() || !didUrl.startsWith(DID_WEB_PREFIX) || didUrl.contains('#')) return didUrl
+        return "$didUrl#$keyId"
+    }
+
+    private fun issuerToDidWeb(issuer: String): String {
+        try {
+            return DidWebIdentifier.fromIssuer(URI(issuer))
+        } catch (e: URISyntaxException) {
+            throw UnsupportedDidUrl("Issuer is not a valid URI: $issuer")
+        } catch (e: IllegalArgumentException) {
+            throw UnsupportedDidUrl(e.message)
+        }
     }
 
     private fun resolver(parsedDID: ParsedDID): DidPublicKeyResolver {
